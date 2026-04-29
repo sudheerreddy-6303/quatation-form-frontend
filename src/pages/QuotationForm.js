@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { DEFAULT_ROOMS, calcArea, calcTotal, calcRoomTotal } from '../utils/roomData';
@@ -120,6 +121,7 @@ function SectionTable({ items, onUpdate, onRemove }) {
 }
 
 export default function QuotationForm() {
+  const navigate = useNavigate();
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [location, setLocation] = useState('');
@@ -130,14 +132,19 @@ export default function QuotationForm() {
   const [rooms, setRooms] = useState(() => {
     const r = {};
     Object.entries(DEFAULT_ROOMS).forEach(([k, v]) => {
-      r[k] = { ...v, items: v.items.map(i => ({ ...i })), pdfFile: null, pdfName: '' };
+      r[k] = {
+        ...v,
+        items: v.items.map(i => ({ ...i, width: 0, height: 0, nos: 0, unitCost: 0, remarks: '' })),
+        pdfFile: null,
+        pdfName: '',
+      };
     });
     return r;
   });
   const [sections, setSections] = useState(() => {
     const s = {};
     Object.entries(INITIAL_SECTIONS).forEach(([k, v]) => {
-      s[k] = { ...v, items: v.items.map(i => ({ ...i })) };
+      s[k] = { ...v, items: v.items.map(i => ({ ...i, nos: 0, unitCost: 0 })) };
     });
     return s;
   });
@@ -180,8 +187,7 @@ export default function QuotationForm() {
         label: newRoomName.trim(), color: ROOM_COLORS[colorIdx], isCustom: true,
         pdfFile: null, pdfName: '',
         items: [
-          { name: 'Wardrobe', width: 90, height: 84, nos: 1, type: 'BOX', unitCost: 1300, remarks: '21 years sylvan' },
-          { name: 'Loft', width: 90, height: 22, nos: 1, type: 'FRAME', unitCost: 950, remarks: '21 years sylvan' },
+          { name: 'New Item', width: 0, height: 0, nos: 0, type: 'BOX', unitCost: 0, remarks: '' },
         ]
       }
     }));
@@ -235,11 +241,12 @@ export default function QuotationForm() {
         total_interior: totalInterior, total_ceiling: totalAllSections, grand_total: grandTotal
       };
       const res = await axios.post(`${API}/quotations`, payload);
-      toast.success(`Quotation #${res.data.id} saved!`);
+      toast.success(`Quotation #${res.data.quotation_id||res.data.id} saved successfully!`);
       setClientName(''); setClientPhone(''); setSmName(''); setSmPhone(''); setSmDesignation(''); setLocation('');
-      setRooms(() => { const r = {}; Object.entries(DEFAULT_ROOMS).forEach(([k, v]) => { r[k] = { ...v, items: v.items.map(i => ({ ...i })), pdfFile: null, pdfName: '' }; }); return r; });
+      setRooms(() => { const r = {}; Object.entries(DEFAULT_ROOMS).forEach(([k, v]) => { r[k] = { ...v, items: v.items.map(i => ({ ...i, width:0, height:0, nos:0, unitCost:0, remarks:'' })), pdfFile: null, pdfName: '' }; }); return r; });
       setSections(() => { const s = {}; Object.entries(INITIAL_SECTIONS).forEach(([k, v]) => { s[k] = { ...v, items: v.items.map(i => ({ ...i })) }; }); return s; });
       setGstPercent(18);
+      navigate('/quotations');
     } catch { toast.error('Failed to save. Is the backend running?'); }
     setLoading(false);
   };
@@ -250,15 +257,62 @@ export default function QuotationForm() {
   return (
     <div className="form-page fade-up">
       <div className="page-header">
-        <div>
-          <h1 className="page-title">New Quotation</h1>
-          <p className="page-subtitle">Create a detailed interior work estimation</p>
+        <div style={{display:'flex',alignItems:'flex-start',gap:'16px'}}>
+          <button
+            type="button"
+            onClick={() => navigate('/quotations')}
+            style={{
+              display:'flex',alignItems:'center',gap:'6px',padding:'9px 16px',
+              background:'transparent',border:'1.5px solid #E5E5E5',borderRadius:'9px',
+              fontFamily:"'DM Sans',sans-serif",fontSize:'13px',fontWeight:'600',
+              color:'#555',cursor:'pointer',transition:'all 0.2s',marginTop:'4px',flexShrink:0,
+            }}
+            onMouseEnter={e=>{e.currentTarget.style.borderColor='#E8471C';e.currentTarget.style.color='#E8471C';}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor='#E5E5E5';e.currentTarget.style.color='#555';}}
+          >
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8.5 2L3.5 6.5L8.5 11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+            Back
+          </button>
+          <div>
+            <h1 className="page-title">New Quotation</h1>
+            <p className="page-subtitle">Create a detailed interior work estimation</p>
+          </div>
         </div>
         <div className="grand-total-badge">
           <span className="gt-label">Grand Total</span>
           <span className="gt-amount">₹{grandTotal.toLocaleString('en-IN')}</span>
         </div>
       </div>
+
+      {/* Customer name display above form */}
+      {clientName && (
+        <div style={{
+          marginBottom: '24px',
+          padding: '16px 24px',
+          background: 'linear-gradient(135deg, #1A1A1A 0%, #2d1200 100%)',
+          borderRadius: '14px',
+          borderLeft: '4px solid #E8471C',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14px',
+          boxShadow: '0 4px 20px rgba(232,71,28,0.15)',
+        }}>
+          <div style={{
+            width: '48px', height: '48px', borderRadius: '12px',
+            background: '#E8471C', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontSize: '22px', fontWeight: '800',
+            color: '#fff', fontFamily: "'Playfair Display', serif", flexShrink: 0,
+          }}>
+            {clientName.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div style={{fontSize:'11px', color:'#aaa', letterSpacing:'1.5px', textTransform:'uppercase', fontFamily:"'DM Sans',sans-serif", marginBottom:'3px'}}>Quotation For</div>
+            <div style={{fontSize:'26px', fontWeight:'800', color:'#fff', fontFamily:"'Playfair Display', serif", lineHeight:'1.1', letterSpacing:'-0.3px'}}>
+              {clientName}
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
 
@@ -469,7 +523,7 @@ export default function QuotationForm() {
               <span className="gst-label-wrap">
                 GST
                 <div className="gst-edit-wrap">
-                  <input type="number" className="gst-input" value={gstPercent} min="0" max="100" onChange={e => setGstPercent(+e.target.value)} />
+                  <input type="text" inputMode="numeric" className="gst-input" value={gstPercent} min="0" max="100" onChange={e => setGstPercent(+e.target.value)} />
                   <span className="gst-pct-sym">%</span>
                 </div>
               </span>

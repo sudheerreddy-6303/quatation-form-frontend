@@ -60,7 +60,7 @@ function pageHeader(invoiceDate, smPhone, showLabel) {
     <div class="page-header-bar">
       <img src="${LOGO_URL}" alt="Deeraj Interiors" class="logo-img" crossorigin="anonymous"/>
       <div style="text-align:right">
-        ${showLabel ? '<div class="quotation-label">QUOTATION</div>' : ''}
+        ${showLabel ? `<div class="quotation-label">QUOTATION #${data.quotation_id||data.id||''}</div>` : ''}
         <div class="header-meta">Date: ${invoiceDate}</div>
         <div class="header-meta">${smPhone ? 'Mobile: '+smPhone : 'Mobile: 9000700930 / 910'}</div>
         ${showLabel ? '<div class="header-meta">Interior work Estimation for the proposed plan.</div>' : ''}
@@ -330,14 +330,8 @@ export function printQuotation(data) {
       <div class="section-title-big">TERMS AND CONDITIONS</div>
       <div class="tc-box">
         <ul class="tc-list">
-          <li>Payment Terms: Invoice must be paid within 25 days from the issue date.</li>
-          <li>Delivery Estimate: Orders will be delivered within 45–60 business days after confirmation.</li>
+          ${(()=>{ let tc=data.tc_items; if(typeof tc==='string'&&tc){try{tc=JSON.parse(tc);}catch{tc=null;}} if(!Array.isArray(tc)||!tc.length)tc=['Payment Terms: Invoice must be paid within 25 days from the issue date.','Delivery Estimate: Orders will be delivered within 45–60 business days after confirmation.','Warranty: Hardware includes a standard one year warranty.','Cost is inclusive of all channels, Hinges and Handles.','Shipping Policy: Shipping fees may vary based on destination.','The payment received corresponds to the specific items or milestones listed in this quotation.','Any changes to the design or materials requested after payment will incur additional costs.']; return tc.map(t=>`<li>${t}</li>`).join(''); })()}
           <li>Quotation Validity: This quotation remains valid until ${validDate}.</li>
-          <li>Warranty: Hardware includes a standard one year warranty.</li>
-          <li>Cost is inclusive of all channels, Hinges and Handles.</li>
-          <li>Shipping Policy: Shipping fees may vary based on destination.</li>
-          <li>The payment received corresponds to the specific items or milestones listed in this quotation.</li>
-          <li>Any changes to the design or materials requested after payment will incur additional costs.</li>
         </ul>
       </div>
       <div class="sign-row" style="margin-top:60px">
@@ -358,7 +352,7 @@ export function printQuotation(data) {
       <table class="pay-table">
         <thead><tr>${['Payment Stages','Payment Amt','Payment Date','Paid Amt','Paid Date','Payment Type','Payment Details','Received By'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
         <tbody>
-          ${PAY_STAGES.map((stg,i)=>`<tr style="background:${i%2===1?'#FAFAFA':'#fff'}"><td style="font-weight:${stg?'600':'normal'}">${stg}</td>${'<td></td>'.repeat(7)}</tr>`).join('')}
+          ${(()=>{ let ps=data.pay_stages; if(typeof ps==='string'&&ps){try{ps=JSON.parse(ps);}catch{ps=null;}} if(!Array.isArray(ps)||!ps.length)ps=PAY_STAGES; return ps.map((r,i)=>{ const row=typeof r==='string'?{stage:r,amount:'',notes:''}:{stage:r.stage||'',amount:r.amount||'',notes:r.notes||''}; const amtCell=row.amount?`<td style="color:#E8471C;font-weight:700">Rs. ${Number(row.amount).toLocaleString('en-IN')}</td>`:'<td></td>'; return `<tr style="background:${i%2===1?'#FAFAFA':'#fff'}"><td style="font-weight:${row.stage?'600':'normal'}">${row.stage||''}</td>${amtCell}<td></td><td></td><td></td><td></td><td style="color:#555">${row.notes||''}</td><td></td></tr>`; }).join(''); })()}
         </tbody>
       </table>
     </div>

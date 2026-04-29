@@ -129,7 +129,7 @@ const NOTES = [
   'Booking Advance 10%.',
 ];
 
-const TC_ITEMS = [
+const DEFAULT_TC_ITEMS = [
   'Payment Terms: Invoice must be paid within 25 days from the issue date.',
   'Delivery Estimate: Orders will be delivered within 45–60 business days after confirmation.',
   'Warranty: Hardware includes a standard one year warranty.',
@@ -139,7 +139,7 @@ const TC_ITEMS = [
   'Any changes to the design or materials requested after payment will incur additional costs.',
 ];
 
-const PAY_STAGES = ['Booking Advance','After Design','Material Purchase time','Carcas Installation','Doors Fitting','Handles Fitting','Finishing and Hand Over',''];
+// PAY_STAGES is now per-quotation — resolved inside component
 
 const PAY_TC = [
   ['Booking Advance:', 'A non-refundable commitment fee required to initiate the project.'],
@@ -226,7 +226,7 @@ function PageHeader({ invoiceDate, smPhone, showQuotationLabel }) {
       <View style={s.header}>
         <Image style={s.logo} src={LOGO_URL} />
         <View style={{ alignItems: 'flex-end' }}>
-          {showQuotationLabel && <Text style={s.invoiceLabel}>QUOTATION</Text>}
+          {showQuotationLabel && <Text style={s.invoiceLabel}>QUOTATION #{quotationId}</Text>}
           <Text style={[s.headerMeta, { marginTop: showQuotationLabel ? 4 : 0 }]}>Date: {invoiceDate}</Text>
           {smPhone ? <Text style={s.headerMeta}>Mobile: {smPhone}</Text> : <Text style={s.headerMeta}>Mobile: 9000700930 / 910</Text>}
           <Text style={s.headerMeta}>Interior work Estimation</Text>
@@ -255,10 +255,18 @@ export function QuotationPDF({ data }) {
   const gstAmount     = Number(data.gst_amount  || 0);
   const grandTotal    = Number(data.grand_total  || 0);
 
+  let tcItems = data.tc_items;
+  if (typeof tcItems === 'string' && tcItems) { try { tcItems = JSON.parse(tcItems); } catch { tcItems = null; } }
+  if (!Array.isArray(tcItems) || !tcItems.length) tcItems = DEFAULT_TC_ITEMS;
+  let rawPayStages = data.pay_stages;
+  if (typeof rawPayStages === 'string' && rawPayStages) { try { rawPayStages = JSON.parse(rawPayStages); } catch { rawPayStages = null; } }
+  if (!Array.isArray(rawPayStages) || !rawPayStages.length) rawPayStages = ['Booking Advance','After Design','Material Purchase time','Carcas Installation','Doors Fitting','Handles Fitting','Finishing and Hand Over',''];
+  const payStages = rawPayStages.map(r => typeof r === 'string' ? {stage:r,amount:'',notes:''} : {stage:r.stage||'',amount:r.amount||'',notes:r.notes||''});
   const smName  = data.site_manager_name        || '';
   const smDesig = data.site_manager_designation || 'Site Manager';
   const smPhone = data.site_manager_phone       || '';
   const invoiceDate = dateStr(data.created_at);
+  const quotationId = data.quotation_id || data.id || '';
   const validDate   = dateStr(new Date(new Date(data.created_at || Date.now()).getTime() + 30*24*60*60*1000));
 
   const roomEntries = Object.entries(rooms);
@@ -436,7 +444,7 @@ export function QuotationPDF({ data }) {
         <View style={{ padding: '20 0 0 0' }}>
           <Text style={s.tcTitle}>TERMS AND CONDITIONS</Text>
           <View style={s.tcBox}>
-            {TC_ITEMS.map((t, i) => (
+            {tcItems.map((t, i) => (
               <View key={i} style={{ flexDirection: 'row', marginBottom: 4 }}>
                 <Text style={s.tcBullet}>•  </Text>
                 <Text style={s.tcItem}>{t}</Text>
@@ -479,10 +487,16 @@ export function QuotationPDF({ data }) {
                 <Text key={h} style={[s.payTh, { flex: 1 }]}>{h}</Text>
               ))}
             </View>
-            {PAY_STAGES.map((stg, i) => (
+            {payStages.map((row, i) => (
               <View key={i} style={[{ flexDirection: 'row', backgroundColor: i % 2 === 1 ? C.rowAlt : C.white }]}>
-                <Text style={[s.payTd, { flex: 1, fontWeight: stg ? 'bold' : 'normal' }]}>{stg}</Text>
-                {[...Array(7)].map((_, j) => <Text key={j} style={[s.payTd, { flex: 1 }]}> </Text>)}
+                <Text style={[s.payTd, { flex: 1.2, fontWeight: row.stage ? 'bold' : 'normal' }]}>{row.stage||''}</Text>
+                <Text style={[s.payTd, { flex: 1, color: row.amount ? C.brand : '#AAA', fontWeight: row.amount ? 'bold' : 'normal' }]}>{row.amount ? `Rs. ${Number(row.amount).toLocaleString('en-IN')}` : ''}</Text>
+                <Text style={[s.payTd, { flex: 1 }]}> </Text>
+                <Text style={[s.payTd, { flex: 1 }]}> </Text>
+                <Text style={[s.payTd, { flex: 1 }]}> </Text>
+                <Text style={[s.payTd, { flex: 1 }]}> </Text>
+                <Text style={[s.payTd, { flex: 1.5 }]}>{row.notes||''}</Text>
+                <Text style={[s.payTd, { flex: 1 }]}> </Text>
               </View>
             ))}
           </View>
